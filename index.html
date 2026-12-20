@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Gece Vardiyası • 20 Gün</title>
+<title>Gece Vardiyası • Son Kabin</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box;user-select:none}html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#070d0e;color:#f3f0df;font:16px Bahnschrift,"Segoe UI",Arial,sans-serif}body{--red:#fc5838;--gold:#ffbb67;--soft:#c0d0c9;--mono:Consolas,monospace;--heavy:Impact,"Arial Narrow",sans-serif;--u:min(1vw,1.8vh);--pad:clamp(20px,4vw,84px)}
@@ -197,7 +197,7 @@ THE SOFTWARE.
 <div id="lens" class="full"></div><div id="fog" class="full"></div>
 <main id="home" class="full">
 <div id="journal" aria-label="Emre’nin vardiya defteri"><div class="book"><div class="tab"></div><div class="binding"></div><div class="label"><small>AYAZ MARKET</small><strong>VARDİYA</strong><em>Emre</em></div><div class="seal"><b>20</b>GÜN</div><div class="elastic"></div></div><div class="pencil"></div></div>
-<div class="brand">YANLIŞ KAPI &nbsp; / &nbsp; 20 GÜN</div>
+<div class="brand">SON KABİN &nbsp; / &nbsp; KURTARMA KAYDI</div>
 <h1 id="logo"><span>GECE</span>VARDİYASI</h1>
 <div class="menu">
 <button class="primary" id="start">VARDİYAYA BAŞLA</button>
@@ -1608,10 +1608,10 @@ function resetExtras(){
  screenPrice('AYAZ',0);show('quiet',false);show('curtain',false);show('saved',false);
  $('hud').classList.remove('listening');doorsOpen(0);U.storm.value=0
 }
-const saveKey='ayaz_20_2';
+const saveKey='ayaz_son_kabin_kurtarma_1';
 function readSave(){
  try{
- let val=window.chrome?.webview?window.slot:localStorage.getItem(saveKey);
+ let val=localStorage.getItem(saveKey);
  if(!val||!/^\d+(,\d+){10}$/.test(val))return null;
  let a=val.split(',').map(Number);
  if(a[0]<1||a[0]>20||a[1]>roster[a[0]-1][1]||a[2]>3||a[3]>4||a[4]>6||a[5]>120||a.some(n=>n<0||n>1e8))return null;
@@ -1622,8 +1622,7 @@ function saveGame(){
  checkpoint=[day,served,+eventDone+(marcusDone?2:0),taskNo,zones.indexOf(place),orders,money,wrong,losses,Math.floor(elapsed),visitorSeed];
  const s=checkpoint.join(',');
  try{
- if(window.chrome?.webview)window.chrome.webview.postMessage('save|'+s);
- else localStorage.setItem(saveKey,s);
+ localStorage.setItem(saveKey,s);
  }catch(e){saveWorks=false}
  notifySave()
 }
@@ -3459,7 +3458,7 @@ $('full').onclick=fullscreen;
 $('audio').onclick=()=>{mute=!mute;soundOn();ambience();$('audioText').textContent=mute?'SES KAPALI':'SES AÇIK';if(!mute)tone(660,606,.24,.07)};
 $('instructions').onclick=$('keys').onclick=()=>{show('help',true);$('close').focus()};
 $('close').onclick=()=>show('help',false);
-checkpoint=readSave();
+checkpoint=readSave()||[3,2,0,0,0,8,560,0,0,318,692901];
 $('restart').onclick=()=>{show('overwrite',true);$('keep').focus()};
 $('keep').onclick=()=>show('overwrite',false);
 $('erase').onclick=()=>phone('yavuz');
