@@ -158,6 +158,14 @@ button{touch-action:manipulation}
 .touch #end p,.touch #pause p{margin:.5em 0;font-size:13px}.touch #end h2,.touch #pause h2{padding-bottom:1vh}
 }
 
+#analyticsChoice{width:min(440px,92vw);max-height:90dvh;margin:auto;padding:clamp(18px,4vw,30px);background:#0a1617;color:#f3f0df;border:1px solid #536663;border-radius:10px;box-shadow:0 14px 64px #0009;touch-action:pan-y}
+#analyticsChoice::backdrop{background:#010709ad}
+#analyticsChoice strong{font-size:21px}
+#analyticsChoice p{font-size:15px;margin:14px 0 18px}
+#analyticsChoice div{display:flex;gap:12px}
+#analyticsChoice button{flex:1;min-height:44px;letter-spacing:.02em;font-size:15px;background:#1b302f;border:1px solid #6d8780;border-radius:5px}
+#analyticsChoice button:hover,#analyticsChoice button:focus-visible{border-color:var(--gold)}
+@media(max-width:600px){.bottom>span{display:none}#tools{width:100%;justify-content:space-between}}
 </style>
 
 <!--
@@ -233,6 +241,7 @@ THE SOFTWARE.
 <div class="bottom" id="utils">
 <span>En iyi deneyim için kulaklık tak.</span>
 <div id="tools">
+<button id="privacy" class="off" aria-haspopup="dialog">GİZLİLİK</button>
 <button id="touchToggle" aria-pressed="false" title="Dokunmatik kontroller" aria-label="Dokunmatik kontroller"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="5"/><path d="M7.5 15v-7a1.5 1.5 0 0 1 3 0v4l7 1.5q2 .5 1.5 3l-1 5H9l-5-5c-1.2-1.5.5-3.1 2-2z"/></svg></button>
 <button id="audio" title="Sesi aç veya kapat"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></svg><span id="audioText">SES AÇIK</span></button>
 <button id="full" aria-label="Tam ekran" title="Tam ekran (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
@@ -267,6 +276,11 @@ THE SOFTWARE.
 <tbody><tr><td>18.</td><td>İpek</td><td>Çınar Fırını</td><td>Sabah</td></tr><tr><td>19.</td><td>Yavuz</td><td>Fabrika</td><td>Gündüz</td></tr><tr class="me"><td>20.</td><td>Emre</td><td>Ayaz Market</td><td>Gece</td></tr><tr><td>21.</td><td>Selin</td><td>Merkez Kargo</td><td>Gündüz</td></tr></tbody></table>
 <button id="goShop">VARDİYAYA BAŞLA &nbsp; →</button></article></div></section>
 <div id="static" class="full"></div>
+<dialog id="analyticsChoice" aria-labelledby="analyticsTitle" aria-describedby="analyticsInfo">
+<strong id="analyticsTitle">Oyun istatistikleri</strong>
+<p id="analyticsInfo">Oyuncu sayısını ve oynama süresini ölçmek için Google Analytics çerezlerine izin verir misin? Reddetsen de oynayabilirsin. Seçimini menüdeki Gizlilik düğmesinden değiştirebilirsin.</p>
+<div><button id="analyticsNo">Reddet</button><button id="analyticsYes">İzin ver</button></div>
+</dialog>
 <div id="loading" class="full">AYAZ MARKET &nbsp; / &nbsp; VARDİYA HAZIRLANIYOR</div>
 <script>!/**
  * @license
@@ -2575,6 +2589,7 @@ function quest(area,q,time){
 }
 function state(p){phase=p;phaseTime=0;hold=0;aim=null;show('action',false);$('hints').textContent='';arrowTarget=null}
 function panels(){
+ gameStats.sync();
  show('overwrite',false);
  for(let [id,m] of [['home','menu'],['pause','pause'],['end','end'],['fog','menu'],['hud','play']])show(id,mode===m);
  show('utils',mode!=='play');show('help',false);document.body.style.cursor=mode==='play'?'none':'default';
@@ -2892,6 +2907,7 @@ window.addEventListener('mouseup',e=>{
  if(dragging&&dragMoved<8)act();dragging=false;mouseHeld=false
 });
 window.addEventListener('keydown',e=>{
+ if($('analyticsChoice').open)return;
  if(e.code==='F11'||e.code==='KeyF'){e.preventDefault();if(!e.repeat)fullscreen();return}
  if(e.code==='Escape'&&!e.repeat){
  if(!$('overwrite').classList.contains('off')){show('overwrite',false);return}
@@ -2918,6 +2934,87 @@ checkpoint=readSave();
 $('restart').onclick=()=>{show('overwrite',true);$('keep').focus()};
 $('keep').onclick=()=>show('overwrite',false);
 $('erase').onclick=()=>phone('yavuz');
+// Count only actual play. Never load the Google tag before an opt-in.
+const gameStats=(()=>{
+ const id='G-NP3Q3YFMQ5', key='gece-vardiyasi.analytics.v1', dialog=$('analyticsChoice');
+ const disabled={sync(){}};
+ if(location.protocol!=='https:'||location.hostname!=='safakemre748-cpu.github.io'||
+    !location.pathname.startsWith('/gece-vardiyasi/')||!dialog.showModal)return disabled;
+ let choice=null,loaded=false,started=false,since=null;
+ try{choice=localStorage.getItem(key)}catch{}
+ function tag(){window.dataLayer.push(arguments)}
+ function setup(){
+  if(loaded)return;
+  window.dataLayer=window.dataLayer||[];
+  tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  tag('js',new Date());
+  tag('config',id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,
+   cookie_domain:'none',cookie_prefix:'gv',cookie_path:'/gece-vardiyasi/',cookie_expires:7776000,
+   page_location:location.origin+location.pathname,page_referrer:''});
+  const script=document.createElement('script');
+  script.async=true;
+  script.src='https://www.googletagmanager.com/gtag/js?id='+id;
+  document.head.appendChild(script);
+  loaded=true;
+ }
+ function flush(now){
+  if(since===null)return;
+  const seconds=Math.round(now-since)/1000;
+  since=null;
+  if(seconds>0)tag('event','play_time',{send_to:id,value:seconds});
+ }
+ function sync(leaving=false){
+  if(choice!=='yes')return;
+  try{
+   const now=performance.now();
+   if(mode!=='play'||leaving||document.hidden||!document.hasFocus()){
+    flush(now);
+    if(mode==='menu'||mode==='end')started=false;
+    return;
+   }
+   if(!started){
+    setup();
+    tag('event','game_start',{send_to:id});
+    started=true;
+   }
+   if(since!==null&&now-since>=30000)flush(now);
+   if(since===null)since=now;
+  }catch{since=null}
+ }
+ function choose(allow){
+  choice=allow?'yes':'no';
+  try{localStorage.setItem(key,choice)}catch{}
+  dialog.close();
+  window['ga-disable-'+id]=!allow;
+  if(!allow){
+   started=false;since=null;
+   if(loaded)tag('consent','update',{analytics_storage:'denied'});
+   try{
+    for(const pair of document.cookie.split(';')){
+     const name=pair.trim().split('=')[0];
+     if(/^gv_ga(?:_|$)/.test(name))document.cookie=name+'=; Max-Age=0; Path=/gece-vardiyasi/; Secure';
+    }
+   }catch{}
+  }else if(loaded)tag('consent','update',{analytics_storage:'granted'});
+  sync();
+ }
+ function preferences(){
+  $('analyticsTitle').textContent='Oyun istatistikleri'+(choice==='yes'?' · Açık':choice==='no'?' · Kapalı':'');
+  dialog.showModal();
+ }
+ $('analyticsNo').onclick=()=>choose(false);
+ $('analyticsYes').onclick=()=>choose(true);
+ $('privacy').onclick=preferences;
+ show('privacy',true);
+ if(!choice)preferences();
+ window.addEventListener('pagehide',()=>sync(true));
+ window.addEventListener('pageshow',()=>sync());
+ window.addEventListener('blur',()=>sync(true));
+ window.addEventListener('focus',()=>sync());
+ document.addEventListener('visibilitychange',()=>sync());
+ setInterval(()=>sync(),1000);
+ return {sync};
+})();
 menu();draw();show('loading',false);requestAnimationFrame(loop);
 
 </script></body></html>
